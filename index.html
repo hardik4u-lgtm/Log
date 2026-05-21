@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Log</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #222222;
+    --accent: #c8ff00;
+    --red: #ff3b3b;
+    --green: #00e676;
+    --muted: #555;
+    --text: #e8e8e8;
+    --text-dim: #888;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+
+  header {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+  }
+
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.8rem;
+    letter-spacing: 2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  header span {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .container { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Setup panel */
+  #setup-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+  }
+
+  #setup-panel h2 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  input[type="text"], input[type="password"] {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--accent); }
+
+  button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 3px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+    padding: 10px 18px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+
+  button:hover { opacity: 0.85; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  button.secondary {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  button.danger { background: var(--red); color: #fff; }
+
+  .hint {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  .hint a { color: var(--accent); text-decoration: none; }
+
+  /* Voice panel */
+  #voice-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #mic-btn {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text);
+    font-size: 1.6rem;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--border);
+    transition: all 0.2s;
+    padding: 0;
+  }
+
+  #mic-btn.listening {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,59,59,0.4); }
+    50% { box-shadow: 0 0 0 16px rgba(255,59,59,0); }
+  }
+
+  #transcript {
+    width: 100%;
+    min-height: 60px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  #mic-status {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* Parsed entry preview */
+  #entry-preview {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    display: none;
+  }
+
+  #entry-preview h2 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .entry-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .entry-field label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .entry-field .val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  .entry-field .val.positive { color: var(--green); }
+  .entry-field .val.negative { color: var(--red); }
+
+  .rules-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .rule-chip {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .rule-chip.broken {
+    background: rgba(255,59,59,0.15);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .notes-field {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+    margin-bottom: 16px;
+    padding: 10px;
+    background: var(--bg);
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+
+  .btn-row { display: flex; gap: 10px; }
+
+  /* Status / log */
+  #status-log {
+    width: 100%;
+    max-width: 680px;
+  }
+
+  .status-item {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    padding: 8px 12px;
+    border-left: 2px solid var(--border);
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .status-item.ok { border-color: var(--green); color: var(--green); }
+  .status-item.err { border-color: var(--red); color: var(--red); }
+  .status-item.info { border-color: var(--accent); color: var(--accent); }
+
+  /* Recent entries */
+  #recent-panel {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    display: none;
+  }
+
+  #recent-panel h2 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+  }
+  td {
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 7px 8px;
+    border-bottom: 1px solid #181818;
+    color: var(--text-dim);
+    vertical-align: top;
+  }
+  td.pos { color: var(--green); }
+  td.neg { color: var(--red); }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TRADE LOG</h1>
+  <span>VOICE → GOOGLE SHEETS</span>
+</header>
+
+<div class="container">
+
+  <!-- Setup -->
+  <div id="setup-panel">
+    <h2>Google Sheets Setup</h2>
+    <div class="input-row" style="margin-bottom:10px;">
+      <input type="text" id="sheet-id" placeholder="Spreadsheet ID (from URL)" />
+    </div>
+    <div class="input-row" style="margin-bottom:10px;">
+      <input type="text" id="sheet-name" placeholder="Sheet tab name (e.g. log)" value="log" />
+    </div>
+    <div class="input-row">
+      <input type="password" id="api-key" placeholder="Google Sheets API key" />
+      <button onclick="saveConfig()">SAVE</button>
+    </div>
+    <p class="hint">
+      Sheet ID is in the URL: docs.google.com/spreadsheets/d/<strong style="color:var(--accent)">THIS_PART</strong>/edit<br>
+      Need an API key? <a href="https://console.cloud.google.com/apis/credentials" target="_blank">console.cloud.google.com</a> → Create credentials → API key → Enable Sheets API.<br>
+      Make sure the sheet is shared so the API key can write to it (or use OAuth).
+    </p>
+  </div>
+
+  <!-- Rules Reference -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:20px;">
+    <h2 style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;">Trading Rules</h2>
+    <ol style="list-style:none;display:flex;flex-direction:column;gap:10px;">
+      <li style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--accent);min-width:20px;padding-top:2px;">01</span>
+        <span style="font-size:0.82rem;color:var(--text-dim);line-height:1.5;">Follow the numbers. Do not use emotions or analysis.</span>
+      </li>
+      <li style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--accent);min-width:20px;padding-top:2px;">02</span>
+        <span style="font-size:0.82rem;color:var(--text-dim);line-height:1.5;">Do not over risk. Only 3 trades today. If all 3 broken, wait till market close to open 4th for next day in the same direction.</span>
+      </li>
+      <li style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--accent);min-width:20px;padding-top:2px;">03</span>
+        <span style="font-size:0.82rem;color:var(--text-dim);line-height:1.5;">Be aware of market news when there are big swings.</span>
+      </li>
+      <li style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--accent);min-width:20px;padding-top:2px;">04</span>
+        <span style="font-size:0.82rem;color:var(--text-dim);line-height:1.5;">Try to get trades in before 12.</span>
+      </li>
+      <li style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--accent);min-width:20px;padding-top:2px;">05</span>
+        <span style="font-size:0.82rem;color:var(--text-dim);line-height:1.5;">Do not open first trade after 2pm. Market doesn't have time to recover if things go south.</span>
+      </li>
+    </ol>
+  </div>
+
+  <!-- Voice Input -->
+  <div id="voice-panel">
+    <div id="mic-status">TAP TO SPEAK</div>
+    <button id="mic-btn" onclick="toggleMic()">🎙️</button>
+    <div id="transcript">Your spoken entry will appear here…</div>
+    <button class="secondary" onclick="processTranscript()" id="process-btn" disabled>PARSE ENTRY</button>
+  </div>
+
+  <!-- Entry Preview -->
+  <div id="entry-preview">
+    <h2>Parsed Entry — Confirm Before Saving</h2>
+    <div class="entry-grid">
+      <div class="entry-field">
+        <label>Date</label>
+        <div class="val" id="p-date">—</div>
+      </div>
+      <div class="entry-field">
+        <label>Gain / Loss</label>
+        <div class="val" id="p-gl">—</div>
+      </div>
+    </div>
+    <div class="entry-field" style="margin-bottom:12px;">
+      <label>Rules Broken</label>
+      <div class="rules-row" id="p-rules"></div>
+    </div>
+    <div class="entry-field">
+      <label>Notes</label>
+      <div class="notes-field" id="p-notes">—</div>
+    </div>
+    <div class="btn-row">
+      <button onclick="saveEntry()">SAVE TO SHEET</button>
+      <button class="secondary" onclick="discardEntry()">DISCARD</button>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div id="status-log"></div>
+
+  <!-- Recent Entries -->
+  <div id="recent-panel">
+    <h2>Recent Entries</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>G/L</th><th>Rules</th><th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="recent-tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────
+let config = JSON.parse(localStorage.getItem('tl_config') || '{}');
+
+function saveConfig() {
+  config.sheetId   = document.getElementById('sheet-id').value.trim();
+  config.sheetName = document.getElementById('sheet-name').value.trim() || 'log';
+  config.apiKey    = document.getElementById('api-key').value.trim();
+  localStorage.setItem('tl_config', JSON.stringify(config));
+  addStatus('Config saved.', 'ok');
+  loadRecentEntries();
+}
+
+// Restore config on load
+window.addEventListener('load', () => {
+  if (config.sheetId)   document.getElementById('sheet-id').value   = config.sheetId;
+  if (config.sheetName) document.getElementById('sheet-name').value = config.sheetName;
+  if (config.apiKey)    document.getElementById('api-key').value    = config.apiKey;
+  if (config.sheetId && config.apiKey) loadRecentEntries();
+});
+
+// ── Speech Recognition ───────────────────────────────────────────
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition, isListening = false;
+
+function toggleMic() {
+  if (!SpeechRecognition) {
+    addStatus('Speech recognition not supported in this browser. Try Chrome.', 'err');
+    return;
+  }
+  if (isListening) stopMic();
+  else startMic();
+}
+
+function startMic() {
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.lang = 'en-US';
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById('mic-btn').classList.add('listening');
+    document.getElementById('mic-btn').textContent = '⏹';
+    document.getElementById('mic-status').textContent = 'LISTENING… (pause to stop)';
+    document.getElementById('transcript').textContent = '';
+    document.getElementById('process-btn').disabled = true;
+  };
+
+  recognition.onresult = (e) => {
+    const transcript = Array.from(e.results)
+      .map(r => r[0].transcript)
+      .join(' ')
+      .trim();
+    document.getElementById('transcript').textContent = transcript;
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    document.getElementById('mic-btn').classList.remove('listening');
+    document.getElementById('mic-btn').textContent = '🎙️';
+    document.getElementById('mic-status').textContent = 'TAP TO SPEAK';
+    const text = document.getElementById('transcript').textContent.trim();
+    if (text) document.getElementById('process-btn').disabled = false;
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error !== 'no-speech') addStatus('Mic error: ' + e.error, 'err');
+  };
+  recognition.start();
+}
+
+function stopMic() {
+  if (recognition) recognition.stop();
+}
+
+// ── AI Parsing via Claude API ────────────────────────────────────
+let parsedEntry = null;
+
+async function processTranscript() {
+  const text = document.getElementById('transcript').textContent.trim();
+  if (!text) return;
+
+  document.getElementById('process-btn').disabled = true;
+  document.getElementById('process-btn').innerHTML = '<span class="spinner"></span>PARSING…';
+
+  const today = new Date().toLocaleDateString('en-US', {month:'2-digit',day:'2-digit',year:'numeric'});
+
+  const prompt = `You are parsing a spoken trading journal entry. Today's date is ${today}.
+
+Extract the following fields from the transcript and return ONLY valid JSON, no markdown, no explanation:
+
+{
+  "date": "MM/DD/YYYY",
+  "gainLoss": <number, negative for loss>,
+  "rule1": <true if broken, false otherwise>,
+  "rule2": <true if broken, false otherwise>,
+  "rule3": <true if broken, false otherwise>,
+  "rule4": <true if broken, false otherwise>,
+  "rule5": <true if broken, false otherwise>,
+  "notes": "<clean summary of notes>"
+}
+
+Rules for reference:
+1. Follow the numbers. Do not use emotions or analysis
+2. Do not over risk. Only 3 trades today
+3. Be aware of market news when there are big swings
+4. Try to get trades in before 12
+5. Do not open first trade after 2pm
+
+Transcript: "${text}"`;
+
+  try {
+    parsedEntry = parseLocally(text);
+    showPreview(parsedEntry);
+  } catch(e) {
+    addStatus('Parse error: ' + e.message, 'err');
+  } finally {
+    document.getElementById('process-btn').disabled = false;
+    document.getElementById('process-btn').textContent = 'PARSE ENTRY';
+  }
+}
+
+function parseLocally(text) {
+  const t = text.toLowerCase();
+  const today = new Date().toLocaleDateString('en-US', {month:'2-digit',day:'2-digit',year:'numeric'});
+
+  // Extract dollar amount
+  let gainLoss = 0;
+  const amtMatch = t.match(/\$?([\d,]+(?:\.\d+)?)\s*(?:thousand|k)?/g);
+  if (amtMatch) {
+    for (const m of amtMatch) {
+      const clean = m.replace(/[$,]/g,'');
+      const num = parseFloat(clean) * (clean.match(/thousand|k/) ? 1000 : 1);
+      if (num >= 100) { gainLoss = num; break; }
+    }
+  }
+  // Check if thousand mentioned separately
+  if (t.match(/(\d+)\s*thousand/) ) {
+    const m = t.match(/(\d+)\s*thousand/);
+    gainLoss = parseInt(m[1]) * 1000;
+  }
+  // loss or gain?
+  const isLoss = t.match(/\b(loss|lost|down|minus|negative)\b/);
+  if (isLoss && gainLoss > 0) gainLoss = -gainLoss;
+
+  // Rules broken
+  const rule1 = !!(t.match(/rule\s*(number\s*)?(one|1)\b/) || t.match(/emotion|desperation|feeling|fear|gut/));
+  const rule2 = !!(t.match(/rule\s*(number\s*)?(two|2)\b/) || t.match(/over.?risk|too many trade|4th trade/));
+  const rule3 = !!(t.match(/rule\s*(number\s*)?(three|3)\b/) || t.match(/news|announcement|fed|rate|earnings/));
+  const rule4 = !!(t.match(/rule\s*(number\s*)?(four|4)\b/) || t.match(/after 12|past 12|late trade|afternoon trade/));
+  const rule5 = !!(t.match(/rule\s*(number\s*)?(five|5)\b/) || t.match(/after 2|past 2pm|2 pm/));
+
+  // Notes — clean up the transcript
+  let notes = text
+    .replace(/today\s*/gi, '')
+    .replace(/\bi\b\s*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Cap length
+  if (notes.length > 300) notes = notes.substring(0, 297) + '...';
+
+  return { date: today, gainLoss, rule1, rule2, rule3, rule4, rule5, notes };
+}
+
+function showPreview(e) {
+  document.getElementById('entry-preview').style.display = 'block';
+
+  document.getElementById('p-date').textContent = e.date || '—';
+
+  const glEl = document.getElementById('p-gl');
+  const gl = Number(e.gainLoss);
+  glEl.textContent = gl >= 0 ? `+$${gl.toLocaleString()}` : `-$${Math.abs(gl).toLocaleString()}`;
+  glEl.className = 'val ' + (gl >= 0 ? 'positive' : 'negative');
+
+  const rulesEl = document.getElementById('p-rules');
+  rulesEl.innerHTML = '';
+  [1,2,3,4,5].forEach(n => {
+    const broken = e[`rule${n}`];
+    const chip = document.createElement('div');
+    chip.className = 'rule-chip' + (broken ? ' broken' : '');
+    chip.textContent = `RULE ${n}${broken ? ' ✗' : ' ✓'}`;
+    chip.style.cursor = 'pointer';
+    chip.style.userSelect = 'none';
+    chip.addEventListener('click', () => {
+      parsedEntry[`rule${n}`] = !parsedEntry[`rule${n}`];
+      chip.classList.toggle('broken');
+      chip.textContent = `RULE ${n}${parsedEntry[`rule${n}`] ? ' ✗' : ' ✓'}`;
+    });
+    rulesEl.appendChild(chip);
+  });
+
+  document.getElementById('p-notes').textContent = e.notes || '—';
+}
+
+function discardEntry() {
+  parsedEntry = null;
+  document.getElementById('entry-preview').style.display = 'none';
+}
+
+// ── Google Sheets Write ──────────────────────────────────────────
+async function saveEntry() {
+  if (!parsedEntry) return;
+  if (!config.sheetId || !config.apiKey) {
+    addStatus('Missing Sheet ID or API key. Fill in setup above.', 'err');
+    return;
+  }
+
+  const e = parsedEntry;
+  const row = [
+    e.date,
+    e.gainLoss,
+    e.rule1 ? 'TRUE' : 'FALSE',
+    e.rule2 ? 'TRUE' : 'FALSE',
+    e.rule3 ? 'TRUE' : 'FALSE',
+    e.rule4 ? 'TRUE' : 'FALSE',
+    e.rule5 ? 'TRUE' : 'FALSE',
+    e.notes
+  ];
+
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/${encodeURIComponent(config.sheetName)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS&key=${config.apiKey}`;
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ values: [row] })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || res.statusText);
+    }
+
+    addStatus(`✓ Entry saved — ${e.date} / ${e.gainLoss >= 0 ? '+' : ''}$${Number(e.gainLoss).toLocaleString()}`, 'ok');
+    discardEntry();
+    document.getElementById('transcript').textContent = 'Your spoken entry will appear here…';
+    loadRecentEntries();
+
+  } catch(err) {
+    addStatus('Save failed: ' + err.message, 'err');
+  }
+}
+
+// ── Load Recent Entries ──────────────────────────────────────────
+async function loadRecentEntries() {
+  if (!config.sheetId || !config.apiKey) return;
+
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/${encodeURIComponent(config.sheetName)}?key=${config.apiKey}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const data = await res.json();
+    const rows = (data.values || []).filter(r => r[0] && r[0].match(/\d{1,2}\/\d{1,2}\/\d{4}/));
+
+    if (!rows.length) return;
+
+    // Show last 8 entries reversed
+    const recent = rows.slice(-8).reverse();
+    const tbody = document.getElementById('recent-tbody');
+    tbody.innerHTML = '';
+
+    recent.forEach(r => {
+      const gl = Number(r[1]) || 0;
+      const broken = [r[2],r[3],r[4],r[5],r[6]]
+        .map((v,i) => v === 'TRUE' ? (i+1) : null).filter(Boolean);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r[0] || ''}</td>
+        <td class="${gl >= 0 ? 'pos' : 'neg'}">${gl >= 0 ? '+' : ''}$${Math.abs(gl).toLocaleString()}</td>
+        <td>${broken.length ? broken.map(n=>'R'+n).join(', ') : '—'}</td>
+        <td style="max-width:220px;word-break:break-word">${r[7] || ''}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('recent-panel').style.display = 'block';
+  } catch(e) { /* silent */ }
+}
+
+// ── Status Log ───────────────────────────────────────────────────
+function addStatus(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `status-item ${type}`;
+  el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  document.getElementById('status-log').prepend(el);
+}
+</script>
+</body>
+</html>
